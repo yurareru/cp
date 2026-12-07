@@ -61,7 +61,7 @@ void solve() {
                 amax = max(amax, a[i]);
             }
         }
-        if (l <= total && total <= r && abs(amax - amin) == x) ans++;
+        if (l <= total && total <= r && abs(amax - amin) >= x) ans++;
     }
     cout << ans << nl;
 }

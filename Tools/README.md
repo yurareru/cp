@@ -15,6 +15,7 @@ Compiles with `g++ -std=c++20 -O2 -Wall -Wextra -Wshadow -Wduplicated-cond -Wlog
 ```
 gpp file.cpp [options] [input]
 gpp -c [dir]
+gpp mv src.cpp... dest
 ```
 
 | Command | What it does |
@@ -30,8 +31,11 @@ gpp -c [dir]
 | `gpp 67A.cpp -a 3` | Add 3 samples in a row |
 | `gpp 67A.cpp -l` | List samples |
 | `gpp -c [dir]` | Delete `exe`, `.got`, `.err` and old `.build/` folders under `dir` (default `.`), keeping samples |
+| `gpp mv X/A.cpp Y` | Move `A.cpp` and its samples `.gpp/A/` into folder `Y` (created if missing) |
+| `gpp mv X/A.cpp Y/B.cpp` | Move and rename; samples go to `Y/.gpp/B/` |
+| `gpp mv X/A.cpp X/B.cpp Y` | Move several solutions into `Y` |
 
-Options can be combined, e.g. `gpp 67A.cpp -bt` rebuilds then tests.
+Options can be combined, e.g. `gpp 67A.cpp -bt` rebuilds then tests. `gpp mv` never overwrites an existing solution or sample folder, and removes the old `.gpp/` if it ends up empty.
 
 ## Samples
 

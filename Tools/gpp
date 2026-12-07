@@ -13,6 +13,8 @@ usage() {
     cat <<EOF
 Usage: $(basename "$0") file.cpp [options] [input]
        $(basename "$0") -c [dir]    delete exe/.got/.err (and old .build/) under dir (default .)
+       $(basename "$0") mv src.cpp... dest
+                        move/rename solutions with their samples (dest: folder or new .cpp name)
 
   (no option)  build if needed, then test against samples (or run if none)
   -b           force rebuild
@@ -37,6 +39,50 @@ if [[ $1 == -c ]]; then
     find "$root" -path '*/.gpp/*' -type d -empty -print -delete
     find "$root" -type d -name .gpp -empty -print -delete
     exit 0
+fi
+
+# Move/rename solutions together with their .gpp/<name>/ samples.
+#   gpp mv X/A.cpp Y          -> Y/A.cpp, Y/.gpp/A/   (Y is a folder, created if missing)
+#   gpp mv X/A.cpp Y/B.cpp    -> Y/B.cpp, Y/.gpp/B/   (rename)
+#   gpp mv X/A.cpp X/B.cpp Y  -> several files into folder Y
+move_one() {
+    local src=$1 dst=$2 sdir sname ddir dname
+    [[ $src != *.cpp || ! -f $src ]] && echo "Error: Not a .cpp file: $src" && return 1
+    sdir=$(dirname "$src") sname=$(basename "$src" .cpp)
+    if [[ $dst == *.cpp ]]; then
+        ddir=$(dirname "$dst") dname=$(basename "$dst" .cpp)
+    else
+        ddir=${dst%/} dname=$sname
+    fi
+    [[ $(realpath -m "$src") == $(realpath -m "$ddir/$dname.cpp") ]] &&
+        echo "Error: $src is already there" && return 1
+    [[ -e "$ddir/$dname.cpp" ]] && echo "Error: $ddir/$dname.cpp already exists" && return 1
+    [[ -e "$ddir/.gpp/$dname" ]] && echo "Error: $ddir/.gpp/$dname already exists" && return 1
+
+    mkdir -p "$ddir"
+    mv "$src" "$ddir/$dname.cpp" || return 1
+    if [[ -d "$sdir/.gpp/$sname" ]]; then
+        mkdir -p "$ddir/.gpp"
+        mv "$sdir/.gpp/$sname" "$ddir/.gpp/$dname" || return 1
+        rmdir "$sdir/.gpp" 2>/dev/null # only if now empty
+        echo "$src -> $ddir/$dname.cpp (with samples)"
+    else
+        echo "$src -> $ddir/$dname.cpp"
+    fi
+}
+
+if [[ $1 == mv ]]; then
+    shift
+    [[ $# -lt 2 ]] && echo "Usage: $(basename "$0") mv src.cpp... dest" && exit 1
+    dest=${!#}
+    srcs=("${@:1:$#-1}")
+    if [[ ${#srcs[@]} -gt 1 && $dest == *.cpp ]]; then
+        echo "Error: moving several files needs a folder as the destination"
+        exit 1
+    fi
+    rc=0
+    for s in "${srcs[@]}"; do move_one "$s" "$dest" || rc=1; done
+    exit $rc
 fi
 
 SOURCE=$1
